@@ -8,12 +8,10 @@ import android.view.WindowManager;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.biometric.BiometricPrompt;
 import androidx.preference.Preference;
 import androidx.preference.SwitchPreferenceCompat;
 
-import com.beemdevelopment.aegis.PassReminderFreq;
 import com.beemdevelopment.aegis.Preferences;
 import com.beemdevelopment.aegis.R;
 import com.beemdevelopment.aegis.crypto.KeyStoreHandle;
@@ -32,7 +30,6 @@ import com.beemdevelopment.aegis.vault.slots.SlotException;
 import com.beemdevelopment.aegis.vault.slots.SlotList;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.Arrays;
 import java.util.List;
 
 import javax.crypto.Cipher;
@@ -42,7 +39,6 @@ public class SecurityPreferencesFragment extends PreferencesFragment {
     private SwitchPreference _biometricsPreference;
     private Preference _autoLockPreference;
     private Preference _setPasswordPreference;
-    private Preference _passwordReminderPreference;
     private SwitchPreferenceCompat _pinKeyboardPreference;
     private SwitchPreference _backupPasswordPreference;
     private Preference _backupPasswordChangePreference;
@@ -206,29 +202,6 @@ public class SecurityPreferencesFragment extends PreferencesFragment {
             return false;
         });
 
-        _passwordReminderPreference = requirePreference("pref_password_reminder_freq");
-        _passwordReminderPreference.setSummary(getPasswordReminderSummary());
-        _passwordReminderPreference.setOnPreferenceClickListener((preference) -> {
-            final PassReminderFreq currFreq = _prefs.getPasswordReminderFrequency();
-            final PassReminderFreq[] items = PassReminderFreq.values();
-            final String[] textItems = Arrays.stream(items)
-                    .map(f -> getString(f.getStringRes()))
-                    .toArray(String[]::new);
-
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.pref_password_reminder_title)
-                    .setSingleChoiceItems(textItems, currFreq.ordinal(), (dialog, which) -> {
-                        int i = ((AlertDialog) dialog).getListView().getCheckedItemPosition();
-                        PassReminderFreq freq = PassReminderFreq.fromInteger(i);
-                        _prefs.setPasswordReminderFrequency(freq);
-                        _passwordReminderPreference.setSummary(getPasswordReminderSummary());
-                        dialog.dismiss();
-                    })
-                    .setNegativeButton(android.R.string.cancel, null);
-            Dialogs.showSecureDialog(builder.create());
-            return false;
-        });
-
         _backupPasswordPreference = requirePreference("pref_backup_password");
         _backupPasswordPreference.setOnPreferenceChangeListener((preference, newValue) -> {
             if (!_vaultManager.getVault().isBackupPasswordSet()) {
@@ -276,25 +249,13 @@ public class SecurityPreferencesFragment extends PreferencesFragment {
             _setPasswordPreference.setEnabled(!multiPassword);
             _biometricsPreference.setEnabled(canUseBio && !multiBio);
             _biometricsPreference.setChecked(slots.has(BiometricSlot.class), true);
-            _passwordReminderPreference.setVisible(slots.has(BiometricSlot.class));
             _backupPasswordChangePreference.setEnabled(!multiBackupPassword);
         } else {
             _setPasswordPreference.setEnabled(false);
             _biometricsPreference.setEnabled(false);
             _biometricsPreference.setChecked(false, true);
-            _passwordReminderPreference.setVisible(false);
             _backupPasswordChangePreference.setEnabled(false);
         }
-    }
-
-    private String getPasswordReminderSummary() {
-        PassReminderFreq freq = _prefs.getPasswordReminderFrequency();
-        if (freq == PassReminderFreq.NEVER) {
-            return getString(R.string.pref_password_reminder_summary_disabled);
-        }
-
-        String freqString = getString(freq.getStringRes()).toLowerCase();
-        return getString(R.string.pref_password_reminder_summary, freqString);
     }
 
     private String getAutoLockSummary() {

@@ -42,12 +42,11 @@ settings of Aegis and re-enable it.
 
 ### Why does Aegis keep prompting me for my password, even though I have enabled biometric authentication?
 
-You're probably encountering the password reminder. Try entering your password
-to unlock the vault once. After that, Aegis will prompt for biometrics by
-default again until it's time for another password reminder.
-
-Since forgetting your password will result in loss of access to the contents of
-the vault, __we do NOT recommend disabling the password reminder__.
+This fork never schedules password reminders. Check that biometric unlock is
+enabled in Settings → Security and available on your device. Changes to device
+security or biometric enrollment can invalidate the key. In that case, use your
+vault password and set up biometric unlock again. Keep your password somewhere
+safe: biometrics alone cannot restore an encrypted backup.
 
 ### Aegis uses SHA1 for most/all of my tokens. Isn't that insecure?
 

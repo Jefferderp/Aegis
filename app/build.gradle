@@ -15,14 +15,14 @@ def getCmdOutput = { cmd ->
 def getGitHash = { -> return getCmdOutput(["git", "rev-parse", "--short", "HEAD"]) }
 def getGitBranch = { -> return getCmdOutput(["git", "rev-parse", "--abbrev-ref", "HEAD"]) }
 
-def packageName = "com.beemdevelopment.aegis"
+def packageName = "moe.derp.aegis"
 def fileProviderAuthority = "${packageName}.fileprovider"
 def fileProviderAuthorityDebug = "${packageName}.debug.fileprovider"
 
 android {
     compileSdk 36
 
-    namespace packageName
+    namespace "com.beemdevelopment.aegis"
 
     defaultConfig {
         applicationId "${packageName}"

@@ -6,14 +6,12 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,7 +25,6 @@ import com.beemdevelopment.aegis.crypto.KeyStoreHandleException;
 import com.beemdevelopment.aegis.crypto.MasterKey;
 import com.beemdevelopment.aegis.helpers.BiometricsHelper;
 import com.beemdevelopment.aegis.helpers.EditTextHelper;
-import com.beemdevelopment.aegis.helpers.MetricsHelper;
 import com.beemdevelopment.aegis.helpers.UiThreadExecutor;
 import com.beemdevelopment.aegis.ui.dialogs.Dialogs;
 import com.beemdevelopment.aegis.ui.tasks.PasswordSlotDecryptTask;
@@ -37,7 +34,6 @@ import com.beemdevelopment.aegis.vault.VaultRepository;
 import com.beemdevelopment.aegis.vault.VaultRepositoryException;
 import com.beemdevelopment.aegis.vault.slots.BiometricSlot;
 import com.beemdevelopment.aegis.vault.slots.PasswordSlot;
-import com.beemdevelopment.aegis.vault.slots.Slot;
 import com.beemdevelopment.aegis.vault.slots.SlotException;
 import com.beemdevelopment.aegis.vault.slots.SlotIntegrityException;
 import com.beemdevelopment.aegis.vault.slots.SlotList;
@@ -177,21 +173,7 @@ public class AuthActivity extends AegisActivity {
             _decryptButton.setEnabled(false);
         });
 
-        biometricsButton.setOnClickListener(v -> {
-            if (_prefs.isPasswordReminderNeeded()) {
-                Dialogs.showSecureDialog(new MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Aegis_AlertDialog_Warning)
-                        .setTitle(getString(R.string.password_reminder_dialog_title))
-                        .setMessage(getString(R.string.password_reminder_dialog_message))
-                        .setCancelable(false)
-                        .setIconAttribute(android.R.attr.alertDialogIcon)
-                        .setPositiveButton(android.R.string.ok, (dialog1, which) -> {
-                            showBiometricPrompt();
-                        })
-                        .create());
-            } else {
-                showBiometricPrompt();
-            }
-        });
+        biometricsButton.setOnClickListener(v -> _bioPrompt = showBiometricPrompt());
     }
 
     @Override
@@ -211,12 +193,9 @@ public class AuthActivity extends AegisActivity {
     public void onResume() {
         super.onResume();
 
-        boolean remindPassword = _prefs.isPasswordReminderNeeded();
-        if (_bioKey == null || remindPassword) {
+        if (_bioKey == null) {
             focusPasswordField();
-        }
-
-        if (_bioKey != null && _bioPrompt == null && !_inhibitBioPrompt && !remindPassword) {
+        } else if (_bioPrompt == null && !_inhibitBioPrompt) {
             _bioPrompt = showBiometricPrompt();
         }
 
@@ -233,38 +212,9 @@ public class AuthActivity extends AegisActivity {
         super.onPause();
     }
 
-    @Override
-    public void onAttachedToWindow() {
-        if (_bioKey != null && _prefs.isPasswordReminderNeeded()) {
-            showPasswordReminder();
-        }
-    }
-
     private void focusPasswordField() {
         _textPassword.requestFocus();
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
-    }
-
-    private void showPasswordReminder() {
-        View popupLayout = getLayoutInflater().inflate(R.layout.popup_password, null);
-        popupLayout.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-
-        PopupWindow popup = new PopupWindow(popupLayout, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        popup.setFocusable(false);
-        popup.setOutsideTouchable(true);
-        _textPassword.post(() -> {
-            if (isFinishing() || !_textPassword.isAttachedToWindow()) {
-                return;
-            }
-
-            // calculating the actual height of the popup window does not seem possible
-            // adding 25dp seems to look good enough
-            int yoff = _textPassword.getHeight()
-                    + popupLayout.getMeasuredHeight()
-                    + MetricsHelper.convertDpToPixels(this, 25);
-            popup.showAsDropDown(_textPassword, 0, -yoff);
-        });
-        _textPassword.postDelayed(popup::dismiss, 5000);
     }
 
     public BiometricPrompt showBiometricPrompt() {
@@ -285,7 +235,7 @@ public class AuthActivity extends AegisActivity {
 
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
                 .setTitle(getString(R.string.authentication))
-                .setNegativeButtonText(getString(android.R.string.cancel))
+                .setNegativeButtonText(getString(R.string.password))
                 .setConfirmationRequired(false)
                 .build();
         prompt.authenticate(info, cryptoObj);
@@ -349,10 +299,6 @@ public class AuthActivity extends AegisActivity {
                     _slots.replace(result.getSlot());
                 }
 
-                if (result.getSlot().getType() == Slot.TYPE_PASSWORD) {
-                    _prefs.resetPasswordReminderTimestamp();
-                }
-
                 finish(result.getKey(), result.isSlotRepaired());
             } else {
                 _decryptButton.setEnabled(true);
@@ -369,7 +315,9 @@ public class AuthActivity extends AegisActivity {
             super.onAuthenticationError(errorCode, errString);
             _bioPrompt = null;
 
-            if (!BiometricsHelper.isCanceled(errorCode)) {
+            if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
+                focusPasswordField();
+            } else if (!BiometricsHelper.isCanceled(errorCode)) {
                 _auditLogRepository.addVaultUnlockFailedBiometricsEvent();
                 Toast.makeText(AuthActivity.this, errString, Toast.LENGTH_LONG).show();
             }

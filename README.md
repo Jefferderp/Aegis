@@ -1,3 +1,29 @@
+# THIS IS AN UNOFFICIAL FORK OF AEGIS!
+
+**[Download the signed fork APK](https://github.com/Jefferderp/Aegis/releases/latest/download/Aegis.apk)** · [Releases and checksums](https://github.com/Jefferderp/Aegis/releases) · [Upstream](https://github.com/beemdevelopment/Aegis)
+
+Enable **Settings → Security → Biometric unlock** once. Opening a locked vault then
+brings up Android's biometric prompt automatically, without periodic password
+reminders or an extra tap. Select **Password** to use the vault password instead.
+Locking the vault manually won't immediately trigger another scan.
+
+**Keep your password and a tested encrypted backup.** A password is still needed
+for setup and recovery, including when a biometric key becomes unavailable.
+The launcher name is **Aegis**, but `moe.derp.aegis` installs separately. Export
+an encrypted vault from the original, import it here, and verify your codes
+before removing anything. Store links below are for the original app.
+
+[GitHub Actions](https://github.com/Jefferderp/Aegis/actions/workflows/release.yml)
+checks daily for the latest stable upstream release, merges it into `biometric`,
+runs tests and publishes a separately signed APK. This trusts upstream code;
+merge conflicts and failed checks stop publication. The fork keeps its own `.github`
+files. Maintainers can also run the workflow manually.
+
+Fork signing certificate (SHA-256):
+`208ff00824d10e3fc89217bd3b6d2005b6224edfeba31ceac19102a36e3f111d`
+
+---
+
 <img align="left" width="80" height="80" src="metadata/en-US/images/icon.png"
 alt="App icon">
 

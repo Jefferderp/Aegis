@@ -98,7 +98,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:minWidth="125dp"
-                    android:text="@string/auth_use_biometrics"
+                    android:text="@string/pref_biometrics_title"
                     android:visibility="gone" />
 
                 <LinearLayout

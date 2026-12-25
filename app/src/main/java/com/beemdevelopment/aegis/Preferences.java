@@ -61,10 +61,6 @@ public class Preferences {
     public Preferences(Context context) {
         _prefs = PreferenceManager.getDefaultSharedPreferences(context);
 
-        if (getPasswordReminderTimestamp().getTime() == 0) {
-            resetPasswordReminderTimestamp();
-        }
-
         migratePreferences();
     }
 
@@ -115,46 +111,6 @@ public class Preferences {
     public boolean isSecureScreenEnabled() {
         // screen security should be enabled by default, but not for debug builds
         return _prefs.getBoolean("pref_secure_screen", !BuildConfig.DEBUG);
-    }
-
-    public PassReminderFreq getPasswordReminderFrequency() {
-        final String key = "pref_password_reminder_freq";
-        if (_prefs.contains(key) || _prefs.getBoolean("pref_password_reminder", true)) {
-            int i = _prefs.getInt(key, PassReminderFreq.BIWEEKLY.ordinal());
-            return PassReminderFreq.fromInteger(i);
-        }
-
-        return PassReminderFreq.NEVER;
-    }
-
-    public void setPasswordReminderFrequency(PassReminderFreq freq) {
-        _prefs.edit().putInt("pref_password_reminder_freq", freq.ordinal()).apply();
-    }
-
-    public boolean isPasswordReminderNeeded() {
-        return isPasswordReminderNeeded(new Date().getTime());
-    }
-
-    boolean isPasswordReminderNeeded(long currTime) {
-        PassReminderFreq freq = getPasswordReminderFrequency();
-        if (freq == PassReminderFreq.NEVER) {
-            return false;
-        }
-
-        long duration = currTime - getPasswordReminderTimestamp().getTime();
-        return duration >= freq.getDurationMillis();
-    }
-
-    public Date getPasswordReminderTimestamp() {
-        return new Date(_prefs.getLong("pref_password_reminder_counter", 0));
-    }
-
-    void setPasswordReminderTimestamp(long timestamp) {
-        _prefs.edit().putLong("pref_password_reminder_counter", timestamp).apply();
-    }
-
-    public void resetPasswordReminderTimestamp() {
-        setPasswordReminderTimestamp(new Date().getTime());
     }
 
     public boolean onlyShowNecessaryAccountNames() { return _prefs.getBoolean("pref_shared_issuer_account_name", false); }

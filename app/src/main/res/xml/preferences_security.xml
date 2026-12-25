@@ -25,13 +25,6 @@
             android:summary="@string/pref_biometrics_summary"
             android:persistent="false"
             app:iconSpaceReserved="false"/>
-
-        <Preference
-            android:key="pref_password_reminder_freq"
-            android:title="@string/pref_password_reminder_title"
-            android:summary="@string/pref_password_reminder_summary"
-            android:dependency="pref_biometrics"
-            app:iconSpaceReserved="false"/>
     </PreferenceCategory>
     <PreferenceCategory
         android:title="@string/pref_backup_password_category"
