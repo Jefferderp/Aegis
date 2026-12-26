@@ -90,7 +90,7 @@ jobs:
           apk=unsigned/app-release-unsigned.apk
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/aapt2" dump badging "$apk" > manifest.txt
-          grep -F "package: name='moe.derp.aegis'" manifest.txt | grep -F "versionName='${UPSTREAM#v}'"
+          grep -F "package: name='com.beemdevelopment.aegis'" manifest.txt | grep -F "versionName='${UPSTREAM#v}'"
           grep -Fx "application-label:'Aegis'" manifest.txt
       - name: Sign and verify on an isolated runner
         env:
@@ -149,4 +149,4 @@ jobs:
           git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/biometric
           gh release create "$TAG" "$RUNNER_TEMP/release/$APK" "$RUNNER_TEMP/release/SHA256SUMS" \
             --target "$SHA" --latest --title "Aegis $TAG (unofficial fork)" \
-            --notes "Based on https://github.com/beemdevelopment/Aegis/releases/tag/$UPSTREAM. Automatic biometric prompt, optional password fallback, no periodic reminders. Package: moe.derp.aegis. Keep your password and an encrypted backup."
+            --notes "Based on https://github.com/beemdevelopment/Aegis/releases/tag/$UPSTREAM. Automatic biometric prompt, optional password fallback, no periodic reminders. Same package as official Aegis (com.beemdevelopment.aegis), different signing key. Verify an encrypted vault backup before uninstalling official Aegis. Earlier moe.derp.aegis builds require manual vault migration."
