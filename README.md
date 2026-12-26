@@ -1,6 +1,8 @@
 # THIS IS AN UNOFFICIAL FORK OF AEGIS!
 
-**[Download the signed fork APK](https://github.com/Jefferderp/Aegis/releases/latest/download/Aegis.apk)** · [Releases and checksums](https://github.com/Jefferderp/Aegis/releases) · [Upstream](https://github.com/beemdevelopment/Aegis)
+**[Latest signed fork APK and checksum](https://github.com/Jefferderp/Aegis/releases/latest)** · [All releases](https://github.com/Jefferderp/Aegis/releases) · [Upstream](https://github.com/beemdevelopment/Aegis)
+
+The APK has the same filename as upstream, but uses the fork's signing certificate below.
 
 Enable **Settings → Security → Biometric unlock** once. Opening a locked vault then
 brings up Android's biometric prompt automatically, without periodic password
