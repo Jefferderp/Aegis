@@ -21,10 +21,16 @@ for setup and recovery, including when a biometric key becomes unavailable.
   import your encrypted export and verify your codes before removing the old build.
 
 [GitHub Actions](https://github.com/Jefferderp/Aegis/actions/workflows/release.yml)
-checks daily for the latest stable upstream release, merges it into `biometric`,
+checks daily at 06:23 UTC for the latest stable upstream release, merges it into `biometric`,
 runs tests and publishes a separately signed APK. This trusts upstream code;
 merge conflicts and failed checks stop publication. The fork keeps its own `.github`
-files. Maintainers can also run the workflow manually.
+files. Run manually with `maintenance_only` to check without publishing.
+
+On the first idle check and every 30 UTC days after the last successful
+[audit commit](.github/release-audit.md), Actions checks the published APK's
+checksums, signature, package, label and version, plus the fork's unlock rules.
+Only a successful check updates the report, helping keep the schedule active.
+Failures retry on the next daily check. An audit alone never triggers a release.
 
 Fork signing certificate (SHA-256):
 `208ff00824d10e3fc89217bd3b6d2005b6224edfeba31ceac19102a36e3f111d`
