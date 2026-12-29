@@ -28,22 +28,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test stable-only release selection
+        run: python3 -B .github/test_stable.py
       - name: Check stable upstream and preview any release
         id: sync
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          release=$(gh api repos/beemdevelopment/Aegis/releases/latest --jq 'select(.prerelease == false and .draft == false) | .tag_name, (.assets[].name | select(endswith(".apk")))')
-          upstream=${release%%$'\n'*}
-          apk=${release#*$'\n'}
-          if [[ ! $apk =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*\.apk$ ]]; then
-            echo 'Expected one upstream APK with a safe filename' >&2
-            exit 1
-          fi
-          printf 'apk=%s\n' "$apk" >> "$GITHUB_OUTPUT"
-          bash .github/merge-release.sh "$upstream"
-          sha=$(git rev-parse HEAD)
           # A report increases the commit count, not the app version. Compare
           # against a published release, not an unshipped tag or branch tip.
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
@@ -51,17 +43,32 @@ jobs:
           released=$(git rev-parse "refs/tags/$latest^{commit}")
           git merge-base --is-ancestor "$released" HEAD
           test "${latest##*.}" = "$(git rev-list --count "$released")"
-          if [[ ${latest%-fork.*} == "$upstream" && $sha == "$GITHUB_SHA" ]]; then
+          base=${latest%-fork.*}
+          release=$(python3 -I .github/stable.py "$base")
+          if [[ -z $release ]]; then
+            echo "No eligible upstream stable release at or above $base. Audit only."
+            printf 'current=%s\napk=aegis-%s.apk\n' "$latest" "$base" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          read -r upstream apk <<< "$release"
+          echo "Selected stable upstream $upstream ($apk)."
+          printf 'apk=%s\n' "$apk" >> "$GITHUB_OUTPUT"
+          if [[ $base == "$upstream" ]]; then
+            git fetch --no-tags https://github.com/beemdevelopment/Aegis.git "refs/tags/$upstream"
             git merge-base --is-ancestor 'FETCH_HEAD^{commit}' "$released"
             changes=$(git diff --name-only "$released" HEAD -- . \
               ':!README.md' ':!.github/release-audit.md' ':!.github/workflows/release.yml' \
-              ':!.github/audit.py' ':!.github/test_audit.py')
+              ':!.github/audit.py' ':!.github/test_audit.py' \
+              ':!.github/stable.py' ':!.github/test_stable.py')
             if [[ -z $changes ]]; then
               echo "Already released $latest; no app changes."
               printf 'current=%s\n' "$latest" >> "$GITHUB_OUTPUT"
               exit 0
             fi
+          else
+            bash .github/merge-release.sh "$upstream"
           fi
+          sha=$(git rev-parse HEAD)
           tag="$upstream-fork.$(git rev-list --count HEAD)"
           code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$tag")
@@ -214,6 +221,7 @@ jobs:
         run: |
           set -euo pipefail
           (cd "$RUNNER_TEMP/release" && sha256sum -c SHA256SUMS)
+          python3 -I .github/stable.py "$UPSTREAM" "$APK"
           bash .github/merge-release.sh "$UPSTREAM"
           test "$(git rev-parse HEAD)" = "$SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/biometric" --jq .commit.sha)" = "$GITHUB_SHA"
